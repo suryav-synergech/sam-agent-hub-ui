@@ -1,84 +1,74 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
-import { Agent } from '../../core/models/agent.model';
-import { AgentService } from '../../core/services/agent.service';
+import { FOLDERS, FolderKey } from '../../core/models/hub.model';
+import { HubStore } from '../../core/services/hub.store';
 import { PageHeader } from '../../shared/components/page-header/page-header';
-import { StatusBadge } from '../../shared/components/status-badge/status-badge';
-import { TimeAgoPipe } from '../../shared/pipes/time-ago.pipe';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, PageHeader, StatusBadge, TimeAgoPipe],
+  imports: [RouterLink, DatePipe, PageHeader],
   template: `
-    <app-page-header title="Agent Hub Dashboard" subtitle="Live overview of all your agents" />
+    <app-page-header title="Agent Hub" subtitle="Everything your agents work from, in five folders." />
 
-    <section class="tiles">
-      @for (t of tiles(); track t.label) {
-        <div class="tile" [class]="t.tone">
-          <strong>{{ t.value }}</strong>
-          <span>{{ t.label }}</span>
-        </div>
+    <nav class="folders" aria-label="Hub folders">
+      @for (f of folders(); track f.path) {
+        <a class="folder" [routerLink]="f.path">
+          <span class="count">{{ f.count }}</span>
+          <strong>{{ f.title }}</strong>
+          <span class="muted">{{ f.hint }}</span>
+        </a>
       }
-    </section>
+    </nav>
 
     <section class="panel">
-      <div class="panel-head">
-        <h2>Recent agents</h2>
-        <a routerLink="/agents">View all</a>
-      </div>
-      <table>
-        <thead><tr><th>Name</th><th>Status</th><th>Version</th><th>Last seen</th></tr></thead>
-        <tbody>
-          @for (a of recent(); track a.id) {
-            <tr>
-              <td><a [routerLink]="['/agents', a.id]">{{ a.name }}</a></td>
-              <td><app-status-badge [status]="a.status" /></td>
-              <td>{{ a.version ?? '-' }}</td>
-              <td>{{ a.lastSeenAt | timeAgo }}</td>
-            </tr>
-          } @empty {
-            <tr><td colspan="4" class="empty">No agents to show yet.</td></tr>
-          }
-        </tbody>
-      </table>
+      <h2>Recently updated</h2>
+      @for (i of recent(); track i.id) {
+        <div class="row">
+          <a [routerLink]="'/' + i.folder">{{ i.name }}</a>
+          <span class="muted">{{ folderTitle(i.folder) }}, {{ i.group }}</span>
+          <span class="muted">{{ i.updatedAt | date: 'd MMM y, HH:mm' }}</span>
+        </div>
+      } @empty {
+        <p class="empty"><strong>Nothing here yet</strong> Add a guideline, agent or skill to see it listed.</p>
+      }
     </section>
   `,
   styles: `
-    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .tile { background: var(--color-surface); border: 1px solid var(--color-border); border-top: 4px solid var(--color-primary);
-            border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; }
-    .tile.accent { border-top-color: var(--color-accent); }
-    .tile.danger { border-top-color: var(--color-danger); }
-    strong { font-size: 2rem; color: var(--color-primary-dark); }
-    span { color: var(--color-muted); }
-    .panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; overflow: hidden; }
-    .panel-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem;
-                  background: var(--color-primary-soft); }
-    h2 { margin: 0; font-size: 1.05rem; color: var(--color-primary-dark); }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: .75rem 1.25rem; border-bottom: 1px solid var(--color-border); }
-    th { font-size: .8rem; text-transform: uppercase; color: var(--color-muted); }
-    .empty { text-align: center; color: var(--color-muted); }
+    .folders { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
+    .folder { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); text-decoration: none;
+              color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border);
+              border-top: 4px solid var(--color-primary); border-radius: var(--radius);
+              transition: border-color 0.15s ease, background-color 0.15s ease; }
+    .folder:hover { background: var(--color-primary-soft); border-color: var(--color-primary); }
+    .count { font-size: 1.75rem; font-weight: 700; color: var(--color-primary-dark); }
+    h2 { margin: 0; padding: 0.9rem 1.1rem; font-size: 1.05rem; color: var(--color-primary-dark); background: var(--color-primary-soft); }
+    .row { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: var(--space-3); padding: 0.7rem 1.1rem; border-bottom: 1px solid var(--color-border); }
+    .row:last-child { border-bottom: 0; }
+    .empty { margin: 0; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 0; } }
   `,
 })
 export class Dashboard {
-  private readonly agents = toSignal(
-    inject(AgentService).list().pipe(catchError(() => of([] as Agent[]))),
-    { initialValue: [] as Agent[] },
-  );
+  private readonly store = inject(HubStore);
 
-  protected readonly recent = computed(() => this.agents().slice(0, 5));
-
-  protected readonly tiles = computed(() => {
-    const a = this.agents();
-    const n = (s: string) => a.filter((x) => x.status === s).length;
+  protected readonly folders = computed(() => {
+    const items = this.store.items();
+    const n = (k: FolderKey) => items.filter((i) => i.folder === k).length;
     return [
-      { label: 'Total agents', value: a.length, tone: '' },
-      { label: 'Online', value: n('online'), tone: '' },
-      { label: 'Busy', value: n('busy'), tone: 'accent' },
-      { label: 'Errors', value: n('error'), tone: 'danger' },
+      { path: '/guidelines', title: 'Insurance provider guidelines', count: n('guidelines'), hint: 'Documents by provider' },
+      { path: '/agents', title: 'Agents', count: n('agents'), hint: 'Agent definitions by type' },
+      { path: '/skills', title: 'Skills', count: n('skills'), hint: 'Skills by type' },
+      { path: '/analytics', title: 'Analytics', count: this.store.evaluations().length, hint: 'Hard and soft constraint results' },
+      { path: '/key-values', title: 'Key-value data', count: this.store.pairs().length, hint: 'Uploaded pairs' },
     ];
   });
+
+  protected readonly recent = computed(() =>
+    [...this.store.items()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6),
+  );
+
+  protected folderTitle(k: FolderKey): string {
+    return FOLDERS[k].title;
+  }
 }
