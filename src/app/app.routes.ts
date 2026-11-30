@@ -5,27 +5,29 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: '', pathMatch: 'full', redirectTo: 'skills' },
       {
-        path: 'dashboard',
-        title: 'Dashboard - SAM Agent Hub',
-        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+        path: 'skills',
+        title: 'Skills - Agent Hub',
+        loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
+      },
+      { path: 'skills/:id', pathMatch: 'full', redirectTo: 'skills/:id/match' },
+      {
+        path: 'skills/:id/:kind',
+        title: 'Program skills - Agent Hub',
+        loadComponent: () => import('./features/skills/program-detail').then((m) => m.ProgramDetail),
       },
       {
         path: 'agents',
-        title: 'Agents - SAM Agent Hub',
-        loadComponent: () => import('./features/agents/agent-list/agent-list').then((m) => m.AgentList),
-      },
-      {
-        path: 'agents/:id',
-        title: 'Agent detail - SAM Agent Hub',
-        loadComponent: () => import('./features/agents/agent-detail/agent-detail').then((m) => m.AgentDetail),
+        title: 'Agents - Agent Hub',
+        data: { folder: 'agents' },
+        loadComponent: () => import('./features/library/library').then((m) => m.Library),
       },
     ],
   },
   {
     path: '**',
-    title: 'Not found - SAM Agent Hub',
+    title: 'Not found - Agent Hub',
     loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
   },
 ];

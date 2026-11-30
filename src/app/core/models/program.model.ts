@@ -1,0 +1,24 @@
+/** A program (for example "Texas FAIR Plan POA") that owns one match skill and one score skill. */
+export interface Program {
+  id: string;
+  name: string;
+  description?: string;
+  /** Placeholder entry used only by the mock layer. */
+  sample?: boolean;
+}
+
+export type SkillKind = 'match' | 'score';
+
+export const SKILL_KINDS: Record<SkillKind, { label: string; hint: string }> = {
+  match: { label: 'Match Skill', hint: 'Eligibility constraints and the match decision' },
+  score: { label: 'Score Skill', hint: 'Match-strength score and calculation' },
+};
+
+/** One markdown skill file belonging to a program. */
+export interface SkillFile {
+  programId: string;
+  kind: SkillKind;
+  fileName: string;
+  content: string;
+  updatedAt?: string;
+}
