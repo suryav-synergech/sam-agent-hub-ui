@@ -1,14 +1,17 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TitleBar } from '../../layout/title-bar/title-bar';
 import { Program, SKILL_KINDS, SkillFile, SkillKind } from '../../core/models/program.model';
 import { ProgramService } from '../../core/services/program.service';
 import { MarkdownPreview } from '../../shared/components/markdown-preview/markdown-preview';
 
 @Component({
   selector: 'app-program-detail',
-  imports: [RouterLink, MarkdownPreview],
+  imports: [RouterLink, MarkdownPreview, TitleBar],
   template: `
-    <a class="back" routerLink="/skills">&larr; All programs</a>
+    <app-title-bar />
+    <div class="page">
+    <a class="back" routerLink="/skills">&larr; Back to Agent Hub</a>
     <h2 class="title">{{ program()?.name ?? 'Program' }}</h2>
 
     <div class="layout">
@@ -45,7 +48,13 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
         } @else if (file()) {
           <div class="split">
             <div class="pane">
-              <h3>Markdown</h3>
+              <h3>
+                <svg class="ico md-logo" viewBox="0 0 208 128" aria-hidden="true">
+                  <rect x="6" y="6" width="196" height="116" rx="16" fill="none" stroke="currentColor" stroke-width="12" />
+                  <path fill="currentColor" d="M30 98V30h20l20 25 20-25h20v68H90V59L70 84 50 59v39zm125 0-30-33h20V30h20v35h20z" />
+                </svg>
+                Markdown
+              </h3>
               @if (editing()) {
                 <textarea class="editor" spellcheck="false" aria-label="Edit markdown" [value]="draft()"
                           (input)="draft.set($any($event.target).value)"></textarea>
@@ -54,15 +63,25 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
               }
             </div>
             <div class="pane">
-              <h3>Preview</h3>
+              <h3>
+                <svg class="ico preview-logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" />
+                  <circle class="pupil" cx="12" cy="12" r="3" />
+                </svg>
+                Preview
+              </h3>
               <div class="preview"><app-markdown-preview [source]="editing() ? draft() : file()!.content" /></div>
             </div>
           </div>
         }
       </section>
     </div>
+    </div>
   `,
   styles: `
+    :host { display: block; }
+    .page { max-width: 96rem; margin: 0 auto; padding: 1.5rem; }
     .back { display: inline-block; margin-bottom: var(--space-2); font-size: .9rem; text-decoration: none; }
     .back:hover { text-decoration: underline; }
     .title { margin: 0 0 var(--space-4); font-size: 1.5rem; color: var(--color-primary-dark); }
@@ -84,8 +103,13 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
     .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
     .pane { min-width: 0; display: flex; flex-direction: column; background: var(--color-surface);
             border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
-    .pane h3 { margin: 0; padding: .55rem .9rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+    .pane h3 { display: flex; align-items: center; gap: .5rem; margin: 0; padding: .55rem .9rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
                color: var(--color-muted); background: var(--color-primary-soft); }
+    .ico { height: 1.1rem; width: auto; flex: none; color: var(--color-primary); }
+    .md-logo { width: 1.7rem; }
+    .preview-logo { width: 1.2rem; }
+    .preview-logo .pupil { transform-origin: 12px 12px; animation: look 3s ease-in-out infinite; }
+    @keyframes look { 0%, 100% { transform: scale(1); } 50% { transform: scale(.6); } }
     .raw, .editor, .preview { height: 70vh; margin: 0; padding: .9rem 1rem; overflow: auto; }
     .raw, .editor { font-family: var(--font-mono); font-size: .82rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
     .editor { width: 100%; border: 0; border-radius: 0; resize: none; background: var(--color-surface); color: var(--color-text); }

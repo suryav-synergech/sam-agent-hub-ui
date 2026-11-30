@@ -8,7 +8,6 @@ import { HubStore } from '../../core/services/hub.store';
   template: `
     <header>
       <div class="inner">
-        <h1>Agent Hub</h1>
         <nav class="tiles" aria-label="Hub sections">
           <a class="tile" routerLink="/skills" routerLinkActive="active">
             <svg class="logo skill-logo" viewBox="0 0 48 48" aria-hidden="true">
@@ -41,8 +40,7 @@ import { HubStore } from '../../core/services/hub.store';
   `,
   styles: `
     header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
-    .inner { max-width: 96rem; margin: 0 auto; padding: 1.25rem 1.5rem 1.5rem; }
-    h1 { margin: 0 0 1rem; font-size: 1.75rem; letter-spacing: -0.01em; color: var(--color-primary-dark); }
+    .inner { max-width: 96rem; margin: 0 auto; padding: 1.25rem 1.5rem; }
 
     .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
     .tile { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); text-decoration: none;

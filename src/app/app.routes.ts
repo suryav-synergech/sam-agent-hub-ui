@@ -11,12 +11,6 @@ export const routes: Routes = [
         title: 'Skills - Agent Hub',
         loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
       },
-      { path: 'skills/:id', pathMatch: 'full', redirectTo: 'skills/:id/match' },
-      {
-        path: 'skills/:id/:kind',
-        title: 'Program skills - Agent Hub',
-        loadComponent: () => import('./features/skills/program-detail').then((m) => m.ProgramDetail),
-      },
       {
         path: 'agents',
         title: 'Agents - Agent Hub',
@@ -24,6 +18,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/library/library').then((m) => m.Library),
       },
     ],
+  },
+  // Program details open as their own page, outside the home layout.
+  { path: 'skills/:id', pathMatch: 'full', redirectTo: 'skills/:id/match' },
+  {
+    path: 'skills/:id/:kind',
+    title: 'Program skills - Agent Hub',
+    loadComponent: () => import('./features/skills/program-detail').then((m) => m.ProgramDetail),
   },
   {
     path: '**',
