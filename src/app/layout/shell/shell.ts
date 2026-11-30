@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { TitleBar } from '../title-bar/title-bar';
 import { Header } from '../header/header';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Header],
+  imports: [RouterOutlet, Header, TitleBar],
   template: `
+    <app-title-bar />
     <app-header />
     <main><router-outlet /></main>
   `,
