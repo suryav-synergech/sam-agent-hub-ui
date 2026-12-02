@@ -1,7 +1,9 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, HostListener, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TitleBar } from '../../layout/title-bar/title-bar';
 import { Program, SKILL_KINDS, SkillFile, SkillKind } from '../../core/models/program.model';
+import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
 import { ProgramService } from '../../core/services/program.service';
 import { MarkdownPreview } from '../../shared/components/markdown-preview/markdown-preview';
 
@@ -41,7 +43,22 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
           }
         </div>
 
-        @if (error()) { <div class="notice error" role="alert">{{ error() }}</div> }
+        @if (error()) {
+          <div class="notice error" role="alert">
+            {{ error() }}
+            @if (problems().length) {
+              <ul class="problems">
+                @for (p of problems(); track p) { <li>{{ p }}</li> }
+              </ul>
+            }
+            @if (conflict()) {
+              <div class="conflict-actions">
+                <button class="btn btn-sm" type="button" (click)="loadLatest()">Discard my changes and load the latest</button>
+                <small>Copy your text first if you want to keep it.</small>
+              </div>
+            }
+          </div>
+        }
 
         @if (loading()) {
           <p class="muted" aria-live="polite">Loading skill file...</p>
@@ -98,6 +115,8 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
     .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
     .file { font-family: var(--font-mono); font-size: .85rem; color: var(--color-muted); overflow-wrap: anywhere; }
     .spacer { flex: 1; }
+    .problems { margin: .4rem 0 0; padding-left: 1.2rem; }
+    .conflict-actions { display: flex; align-items: center; gap: var(--space-3); margin-top: .6rem; }
     .ok { color: var(--color-success); font-weight: 600; font-size: .9rem; }
 
     .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
@@ -124,7 +143,7 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
     }
   `,
 })
-export class ProgramDetail {
+export class ProgramDetail implements HasUnsavedChanges {
   /** Route params, bound by withComponentInputBinding. */
   readonly id = input.required<string>();
   readonly kindParam = input<string>('match', { alias: 'kind' });
@@ -138,12 +157,26 @@ export class ProgramDetail {
   protected readonly file = signal<SkillFile | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
+  /** Specific things the API says are wrong with the file (shown as a list). */
+  protected readonly problems = signal<string[]>([]);
+  /** True when the file was changed by someone else after this editor loaded it. */
+  protected readonly conflict = signal(false);
   protected readonly editing = signal(false);
   protected readonly draft = signal('');
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
 
   protected readonly dirty = computed(() => this.editing() && this.draft() !== this.file()?.content);
+
+  hasUnsavedChanges(): boolean {
+    return this.dirty();
+  }
+
+  /** Browser tab close / refresh while an edit is unsaved. */
+  @HostListener('window:beforeunload', ['$event'])
+  protected onBeforeUnload(e: BeforeUnloadEvent): void {
+    if (this.dirty()) e.preventDefault();
+  }
 
   constructor() {
     effect(() => {
@@ -159,7 +192,7 @@ export class ProgramDetail {
       const kind = this.kind();
       this.editing.set(false);
       this.saved.set(false);
-      this.error.set('');
+      this.clearErrors();
       this.loading.set(true);
       this.file.set(null);
       this.svc.getSkill(id, kind).subscribe({
@@ -186,19 +219,66 @@ export class ProgramDetail {
   }
 
   protected save(): void {
+    const base = this.file();
+    if (!base) return;
     this.saving.set(true);
-    this.error.set('');
-    this.svc.saveSkill(this.id(), this.kind(), this.draft()).subscribe({
+    this.clearErrors();
+    this.svc.saveSkill(this.id(), this.kind(), this.draft(), base.etag).subscribe({
       next: (f) => {
         this.file.set(f);
         this.editing.set(false);
         this.saving.set(false);
         this.saved.set(true);
       },
-      error: () => {
-        this.error.set('Your changes could not be saved. They are still in the editor.');
+      error: (e: HttpErrorResponse) => {
+        this.showSaveError(e);
         this.saving.set(false);
       },
     });
+  }
+
+  /** Throws away the draft and reloads the file as it is now (after a conflict). */
+  protected loadLatest(): void {
+    this.clearErrors();
+    this.svc.getSkill(this.id(), this.kind()).subscribe({
+      next: (f) => {
+        this.file.set(f);
+        this.editing.set(false);
+      },
+      error: () => this.error.set('The latest version could not be loaded. Please try again.'),
+    });
+  }
+
+  private clearErrors(): void {
+    this.error.set('');
+    this.problems.set([]);
+    this.conflict.set(false);
+  }
+
+  private showSaveError(e: HttpErrorResponse): void {
+    const detail = e.error?.detail;
+    switch (e.status) {
+      case 409:
+        this.conflict.set(true);
+        this.error.set('Someone else changed this skill after you opened it, so your changes were not saved. They are still in the editor.');
+        break;
+      case 422:
+        if (detail?.code === 'invalid' && Array.isArray(detail.errors)) {
+          this.problems.set(detail.errors);
+          this.error.set('This skill cannot be saved until the following is fixed:');
+        } else {
+          this.error.set('The skill file is not valid. Your changes are still in the editor.');
+        }
+        break;
+      case 401:
+      case 403:
+        this.error.set('You are not allowed to save changes (sign-in missing or expired). Your changes are still in the editor.');
+        break;
+      case 0:
+        this.error.set('The server could not be reached. Check your connection and try again. Your changes are still in the editor.');
+        break;
+      default:
+        this.error.set('Your changes could not be saved. They are still in the editor.');
+    }
   }
 }
