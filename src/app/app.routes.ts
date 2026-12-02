@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -24,6 +25,7 @@ export const routes: Routes = [
   {
     path: 'skills/:id/:kind',
     title: 'Program skills - Agent Hub',
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./features/skills/program-detail').then((m) => m.ProgramDetail),
   },
   {

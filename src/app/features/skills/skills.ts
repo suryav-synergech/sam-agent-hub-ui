@@ -20,8 +20,6 @@ import { ProgramService } from '../../core/services/program.service';
           <a class="card" [routerLink]="['/skills', p.id]" [style.--i]="i">
             <span class="badge" aria-hidden="true">{{ initials(p) }}</span>
             <strong>{{ p.name }}</strong>
-            @if (p.description) { <span class="muted">{{ p.description }}</span> }
-            @if (p.sample) { <span class="pill">Sample</span> }
           </a>
         } @empty {
           <div class="panel empty"><strong>No programs yet</strong> Programs will appear here once they are added.</div>

@@ -3,8 +3,6 @@ export interface Program {
   id: string;
   name: string;
   description?: string;
-  /** Placeholder entry used only by the mock layer. */
-  sample?: boolean;
 }
 
 export type SkillKind = 'match' | 'score';
@@ -21,4 +19,6 @@ export interface SkillFile {
   fileName: string;
   content: string;
   updatedAt?: string;
+  /** Fingerprint of this version; sent back as baseEtag so a save can detect someone else's change. */
+  etag: string;
 }
