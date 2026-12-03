@@ -31,7 +31,9 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
         <div class="bar">
           <span class="file">{{ file()?.fileName ?? '...' }}</span>
           @if (dirty()) { <span class="pill">Unsaved changes</span> }
-          @if (saved()) { <span class="ok" role="status">Saved</span> }
+          @if (saved()) {
+            <span class="ok" role="status">Saved@if (file()?.commit) { and committed ({{ file()!.commit }}) }</span>
+          }
           <span class="spacer"></span>
           @if (editing()) {
             <button class="btn" type="button" (click)="cancel()">Cancel</button>
@@ -269,6 +271,9 @@ export class ProgramDetail implements HasUnsavedChanges {
         } else {
           this.error.set('The skill file is not valid. Your changes are still in the editor.');
         }
+        break;
+      case 502:
+        this.error.set(detail?.message ?? 'The change could not be committed to git, so it was not saved. Your changes are still in the editor.');
         break;
       case 401:
       case 403:

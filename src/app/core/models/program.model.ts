@@ -21,4 +21,6 @@ export interface SkillFile {
   updatedAt?: string;
   /** Fingerprint of this version; sent back as baseEtag so a save can detect someone else's change. */
   etag: string;
+  /** Short git commit id when this save was also committed to the content repo. */
+  commit?: string | null;
 }
