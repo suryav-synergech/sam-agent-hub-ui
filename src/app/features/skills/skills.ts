@@ -36,7 +36,7 @@ import { ProgramService } from '../../core/services/program.service';
             border: 1px solid var(--color-border); border-radius: 14px;
             transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
             animation: rise .4s ease both; animation-delay: calc(var(--i) * 50ms); }
-    .card:hover { transform: translateY(-3px); border-color: var(--color-accent); box-shadow: 0 8px 20px rgb(31 30 29 / .09); }
+    .card:hover { transform: translateY(-3px); border-color: var(--color-accent); box-shadow: var(--shadow-hover); }
     .badge { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 10px; font-weight: 700;
              background: var(--color-accent-soft); color: var(--color-primary); }
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } }

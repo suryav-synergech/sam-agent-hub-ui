@@ -18,7 +18,7 @@ import { marked } from 'marked';
     .md ul, .md ol { padding-left: 1.4rem; }
     .md li { margin: .2rem 0; }
     .md code { font-family: var(--font-mono); font-size: .85em; padding: .1rem .35rem; border-radius: 4px; background: var(--color-primary-soft); }
-    .md pre { overflow-x: auto; padding: .85rem 1rem; border-radius: var(--radius-sm); background: var(--color-primary-dark); color: #f5eee8; }
+    .md pre { overflow-x: auto; padding: .85rem 1rem; border-radius: var(--radius-sm); background: var(--color-code-bg); color: var(--color-code-text); }
     .md pre code { padding: 0; background: none; color: inherit; }
     .md blockquote { padding: .1rem 1rem; border-left: 4px solid var(--color-accent); color: var(--color-muted); background: var(--color-bg); }
     .md table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }

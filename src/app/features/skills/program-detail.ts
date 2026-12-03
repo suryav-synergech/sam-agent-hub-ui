@@ -13,7 +13,14 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
   template: `
     <app-title-bar />
     <div class="page">
-    <a class="back" routerLink="/skills">&larr; Back to Agent Hub</a>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/skills">Agent Hub</a></li>
+        <li><a routerLink="/skills">Skills</a></li>
+        <li><a [routerLink]="['/skills', id(), 'match']">{{ program()?.name ?? 'Program' }}</a></li>
+        <li aria-current="page">{{ kindLabel() }}</li>
+      </ol>
+    </nav>
     <h2 class="title">{{ program()?.name ?? 'Program' }}</h2>
 
     <div class="layout">
@@ -99,8 +106,12 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
   styles: `
     :host { display: block; }
     .page { max-width: 96rem; margin: 0 auto; padding: 1.5rem; }
-    .back { display: inline-block; margin-bottom: var(--space-2); font-size: .9rem; text-decoration: none; }
-    .back:hover { text-decoration: underline; }
+    .crumbs { margin-bottom: var(--space-2); font-size: .9rem; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+    .crumbs li + li::before { content: '/'; margin-right: .25rem; color: var(--color-muted); }
+    .crumbs a { text-decoration: none; }
+    .crumbs a:hover { text-decoration: underline; }
+    .crumbs li[aria-current] { color: var(--color-muted); }
     .title { margin: 0 0 var(--space-4); font-size: 1.5rem; color: var(--color-primary-dark); }
     .layout { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
     .side { display: flex; flex-direction: column; gap: var(--space-2); position: sticky; top: var(--space-4); }
@@ -151,6 +162,7 @@ export class ProgramDetail implements HasUnsavedChanges {
   private readonly svc = inject(ProgramService);
 
   protected readonly kinds = (Object.keys(SKILL_KINDS) as SkillKind[]).map((key) => ({ key, ...SKILL_KINDS[key] }));
+  protected readonly kindLabel = computed(() => SKILL_KINDS[this.kind()]?.label ?? '');
   protected readonly kind = computed<SkillKind>(() => (this.kindParam() === 'score' ? 'score' : 'match'));
 
   protected readonly program = signal<Program | null>(null);

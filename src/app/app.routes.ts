@@ -15,8 +15,7 @@ export const routes: Routes = [
       {
         path: 'agents',
         title: 'Agents - Agent Hub',
-        data: { folder: 'agents' },
-        loadComponent: () => import('./features/library/library').then((m) => m.Library),
+        loadComponent: () => import('./features/submissions/submissions').then((m) => m.Submissions),
       },
     ],
   },

@@ -46,7 +46,7 @@ import { HubStore } from '../../core/services/hub.store';
     .tile { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); text-decoration: none;
             color: var(--color-text); background: var(--color-bg); border: 1px solid var(--color-border);
             border-radius: 14px; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
-    .tile:hover { transform: translateY(-2px); border-color: var(--color-accent); box-shadow: 0 6px 18px rgb(31 30 29 / .08); }
+    .tile:hover { transform: translateY(-2px); border-color: var(--color-accent); box-shadow: var(--shadow-hover); }
     .tile.active { border-color: var(--color-accent); background: var(--color-primary-soft); box-shadow: inset 0 -3px 0 var(--color-accent); }
     .label { display: flex; flex-direction: column; min-width: 0; }
     .label strong { font-size: 1.15rem; }
