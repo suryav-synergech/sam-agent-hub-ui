@@ -1,6 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { HubStore } from '../../core/services/hub.store';
 
 @Component({
   selector: 'app-header',
@@ -21,7 +20,7 @@ import { HubStore } from '../../core/services/hub.store';
             </span>
           </a>
 
-          <a class="tile" routerLink="/agents" routerLinkActive="active">
+          <a class="tile" routerLink="/submission" routerLinkActive="active">
             <svg class="logo claude-logo" viewBox="0 0 48 48" aria-hidden="true">
               <g class="rays">
                 @for (a of rays; track a) {
@@ -30,8 +29,8 @@ import { HubStore } from '../../core/services/hub.store';
               </g>
             </svg>
             <span class="label">
-              <strong>Agents</strong>
-              <span>{{ agentCount() }} defined</span>
+              <strong>Submission</strong>
+              <span>Agent submissions</span>
             </span>
           </a>
         </nav>
@@ -76,9 +75,5 @@ import { HubStore } from '../../core/services/hub.store';
   `,
 })
 export class Header {
-  private readonly store = inject(HubStore);
-
   protected readonly rays = Array.from({ length: 12 }, (_, i) => i * 30);
-  
-  protected readonly agentCount = computed(() => this.store.items().filter((i) => i.folder === 'agents').length);
 }
