@@ -22,3 +22,11 @@ export interface SkillFile {
   /** Fingerprint of this version; sent back as baseEtag so a save can detect someone else's change. */
   etag: string;
 }
+
+/** The agent YAML that belongs to a program (read-only in the UI). */
+export interface AgentFile {
+  programId: string;
+  fileName: string;
+  content: string;
+  updatedAt?: string;
+}

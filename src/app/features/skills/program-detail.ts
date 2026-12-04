@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, HostListener, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TitleBar } from '../../layout/title-bar/title-bar';
-import { Program, SKILL_KINDS, SkillFile, SkillKind } from '../../core/models/program.model';
+import { AgentFile, Program, SKILL_KINDS, SkillFile, SkillKind } from '../../core/models/program.model';
 import { HasUnsavedChanges } from '../../core/guards/unsaved-changes.guard';
 import { ProgramService } from '../../core/services/program.service';
 import { MarkdownPreview } from '../../shared/components/markdown-preview/markdown-preview';
@@ -32,8 +32,40 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
             <span>{{ k.hint }}</span>
           </a>
         }
+        <a class="side-btn" [routerLink]="['/skills', id(), 'agent']" [class.active]="isAgent()"
+           [attr.aria-current]="isAgent() ? 'page' : null">
+          <strong class="agent-title">
+            <svg class="agent-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="8" width="14" height="11" rx="3" />
+              <path d="M12 8V4" /><circle class="antenna" cx="12" cy="3.5" r="1.4" />
+              <circle class="eye" cx="9.5" cy="13" r="1.2" /><circle class="eye" cx="14.5" cy="13" r="1.2" />
+            </svg>
+            Agent
+          </strong>
+          <span>The agent definition (.yaml) for this program</span>
+        </a>
       </nav>
 
+      @if (isAgent()) {
+      <section class="work" aria-label="Agent file">
+        <div class="bar">
+          <span class="file">{{ agent()?.fileName ?? '...' }}</span>
+          <span class="pill ro">Read only</span>
+          <span class="spacer"></span>
+          <button class="btn" type="button" (click)="copyAgent()" [disabled]="!agent()">{{ copied() ? 'Copied' : 'Copy' }}</button>
+        </div>
+        @if (agentError()) {
+          <div class="notice error" role="alert">{{ agentError() }}</div>
+        } @else if (agentLoading()) {
+          <p class="muted" aria-live="polite">Loading agent file...</p>
+        } @else if (agent(); as a) {
+          <div class="pane yaml">
+            <pre class="raw" tabindex="0"><code>@for (l of agentLines(); track $index) {<span class="ln">{{ $index + 1 }}</span>{{ l }}
+}</code></pre>
+          </div>
+        }
+      </section>
+      } @else {
       <section class="work" aria-label="Skill file">
         <div class="bar">
           <span class="file">{{ file()?.fileName ?? '...' }}</span>
@@ -100,6 +132,7 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
           </div>
         }
       </section>
+      }
     </div>
     </div>
   `,
@@ -121,6 +154,18 @@ import { MarkdownPreview } from '../../shared/components/markdown-preview/markdo
     .side-btn span { font-size: .8rem; color: var(--color-muted); }
     .side-btn:hover { border-color: var(--color-accent); }
     .side-btn.active { background: var(--color-primary-soft); border-left-color: var(--color-accent); }
+
+    .agent-title { display: inline-flex; align-items: center; gap: .45rem; }
+    .agent-ico { width: 1.2rem; height: 1.2rem; fill: none; stroke: var(--color-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+    .agent-ico .antenna { fill: var(--color-accent); animation: blink 1.8s ease-in-out infinite; }
+    .agent-ico .eye { fill: var(--color-accent); transform-origin: center; transform-box: fill-box; animation: eyes 3.2s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .25; } }
+    @keyframes eyes { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+    @media (prefers-reduced-motion: reduce) { .agent-ico * { animation: none; } }
+    .pill.ro { background: var(--color-primary-soft); color: var(--color-muted); }
+    .yaml .raw { height: 70vh; white-space: pre; overflow-wrap: normal; }
+    .ln { display: inline-block; min-width: 2.6rem; margin-right: .9rem; padding-right: .5rem; text-align: right; user-select: none;
+          color: var(--color-muted); border-right: 1px solid var(--color-border); }
 
     .work { min-width: 0; }
     .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
@@ -162,10 +207,16 @@ export class ProgramDetail implements HasUnsavedChanges {
   private readonly svc = inject(ProgramService);
 
   protected readonly kinds = (Object.keys(SKILL_KINDS) as SkillKind[]).map((key) => ({ key, ...SKILL_KINDS[key] }));
-  protected readonly kindLabel = computed(() => SKILL_KINDS[this.kind()]?.label ?? '');
+  protected readonly isAgent = computed(() => this.kindParam() === 'agent');
+  protected readonly kindLabel = computed(() => (this.isAgent() ? 'Agent' : SKILL_KINDS[this.kind()]?.label ?? ''));
   protected readonly kind = computed<SkillKind>(() => (this.kindParam() === 'score' ? 'score' : 'match'));
 
   protected readonly program = signal<Program | null>(null);
+  protected readonly agent = signal<AgentFile | null>(null);
+  protected readonly agentLoading = signal(false);
+  protected readonly agentError = signal('');
+  protected readonly copied = signal(false);
+  protected readonly agentLines = computed(() => (this.agent()?.content ?? '').replace(/\n$/, '').split('\n'));
   protected readonly file = signal<SkillFile | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
@@ -202,6 +253,7 @@ export class ProgramDetail implements HasUnsavedChanges {
     effect(() => {
       const id = this.id();
       const kind = this.kind();
+      if (this.isAgent()) return; // the agent tab has its own loader below
       this.editing.set(false);
       this.saved.set(false);
       this.clearErrors();
@@ -218,6 +270,30 @@ export class ProgramDetail implements HasUnsavedChanges {
         },
       });
     });
+
+    effect(() => {
+      const id = this.id();
+      if (!this.isAgent()) return;
+      this.agent.set(null);
+      this.agentError.set('');
+      this.agentLoading.set(true);
+      this.svc.getAgent(id).subscribe({
+        next: (a) => { this.agent.set(a); this.agentLoading.set(false); },
+        error: (e: HttpErrorResponse) => {
+          this.agentError.set(e.status === 404 ? 'No agent file has been deployed for this program yet.' : 'The agent file could not be loaded. Please try again.');
+          this.agentLoading.set(false);
+        },
+      });
+    });
+  }
+
+  protected copyAgent(): void {
+    const text = this.agent()?.content;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
+    }).catch(() => undefined);
   }
 
   protected edit(): void {

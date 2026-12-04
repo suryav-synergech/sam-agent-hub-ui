@@ -23,7 +23,21 @@ interface Field { label: string; value: string; type: Scalar; }
         <li aria-current="page">{{ program()?.name ?? 'Program' }}</li>
       </ol>
     </nav>
-    <h2 class="page-title">{{ program()?.name ?? 'Program' }}</h2>
+    <div class="page-head">
+      <h2 class="page-title">{{ program()?.name ?? 'Program' }}</h2>
+      <input #picker type="file" class="sr-only" accept=".json,application/json" tabindex="-1"
+             (change)="onFile($any($event.target))" />
+      <button class="upload" type="button" (click)="picker.click()" [disabled]="uploading()">
+        <svg class="up-ico" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="cloud" d="M14 34a8 8 0 0 1-1-15.9A11 11 0 0 1 34.4 16 9 9 0 0 1 35 34z" />
+          <g class="arrow"><path d="M24 40V22" /><path d="M17 28l7-7 7 7" /></g>
+        </svg>
+        <span>{{ uploading() ? 'Uploading...' : 'Upload JSON' }}</span>
+      </button>
+    </div>
+    @if (uploadMsg()) {
+      <div class="notice" [class.error]="uploadFailed()" [class.ok-note]="!uploadFailed()" [attr.role]="uploadFailed() ? 'alert' : 'status'">{{ uploadMsg() }}</div>
+    }
 
     <div class="layout">
       <aside class="side" aria-label="Submissions">
@@ -101,7 +115,21 @@ interface Field { label: string; value: string; type: Scalar; }
     .crumbs a { text-decoration: none; }
     .crumbs a:hover { text-decoration: underline; }
     .crumbs li[aria-current] { color: var(--color-muted); }
-    .page-title { margin: 0 0 var(--space-4); font-size: 1.5rem; color: var(--color-primary-dark); }
+    .page-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+    .page-title { margin: 0; font-size: 1.5rem; color: var(--color-primary-dark); }
+    .upload { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem 1.1rem .55rem .8rem; cursor: pointer; font-weight: 600;
+              color: #fff; background: var(--color-primary); border: 0; border-radius: 999px;
+              transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+    .upload:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-hover); background: var(--color-primary-dark); }
+    .upload:disabled { opacity: .7; cursor: progress; }
+    .up-ico { width: 1.9rem; height: 1.9rem; overflow: visible; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .up-ico .cloud { fill: rgb(255 255 255 / .18); }
+    .up-ico .arrow { animation: float-up 1.6s ease-in-out infinite; }
+    .upload:hover .arrow, .upload:disabled .arrow { animation-duration: .7s; }
+    @keyframes float-up { 0%, 100% { transform: translateY(2px); opacity: .6; } 50% { transform: translateY(-4px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .up-ico .arrow { animation: none; } }
+    .ok-note { background: #e3f3e3; color: #1f6b2a; border: 1px solid #bfe0bf; margin-bottom: var(--space-3); }
+    .notice.error { margin-bottom: var(--space-3); }
     .layout { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: var(--space-4); align-items: start; }
     .side { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
             background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px;
@@ -174,6 +202,45 @@ export class Submissions {
     // Program name for the breadcrumb and heading; the page still works if this fails.
     effect(() => {
       this.programs.get(this.id()).subscribe({ next: (p) => this.program.set(p), error: () => this.program.set(null) });
+    });
+  }
+
+  protected readonly uploading = signal(false);
+  protected readonly uploadMsg = signal('');
+  protected readonly uploadFailed = signal(false);
+
+  /** Validates the chosen file (JSON only), uploads it, then refreshes the list and opens it. */
+  protected async onFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = ''; // allow choosing the same file again
+    if (!file) return;
+
+    const fail = (msg: string) => { this.uploadFailed.set(true); this.uploadMsg.set(msg); };
+    this.uploadMsg.set('');
+    if (!/\.json$/i.test(file.name)) return fail('Only .json files can be uploaded.');
+    if (file.size > 5 * 1024 * 1024) return fail('File is larger than 5 MB.');
+    try {
+      JSON.parse((await file.text()).replace(/^﻿/, ''));
+    } catch {
+      return fail(`"${file.name}" is not valid JSON.`);
+    }
+
+    this.uploading.set(true);
+    this.api.upload(file, this.id()).subscribe({
+      next: (item) => {
+        this.uploading.set(false);
+        this.uploadFailed.set(false);
+        this.uploadMsg.set(`Uploaded ${this.title(item.name)}.`);
+        this.api.list().subscribe((items) => {
+          this.items.set(items);
+          const added = items.find((i) => i.id === item.id);
+          if (added) this.select(added);
+        });
+      },
+      error: (e) => {
+        this.uploading.set(false);
+        fail(message(e, 'Upload failed. Please try again.'));
+      },
     });
   }
 

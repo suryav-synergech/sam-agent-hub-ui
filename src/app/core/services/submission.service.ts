@@ -26,6 +26,14 @@ export class SubmissionService {
     return this.http.get<SubmissionItem[]>(this.url);
   }
 
+  /** Uploads a local .json file as a new submission (409 if the name already exists, 422 if not valid JSON). */
+  upload(file: File, program: string): Observable<SubmissionItem> {
+    const body = new FormData();
+    body.append('file', file, file.name);
+    body.append('program', program);
+    return this.http.post<SubmissionItem>(this.url, body);
+  }
+
   get(id: string): Observable<SubmissionDetail> {
     return this.http.get<SubmissionDetail>(`${this.url}/${id.split('/').map(encodeURIComponent).join('/')}`);
   }
