@@ -24,3 +24,11 @@ export interface SkillFile {
   /** Short git commit id when this save was also committed to the content repo. */
   commit?: string | null;
 }
+
+/** The agent YAML that belongs to a program (read-only in the UI). */
+export interface AgentFile {
+  programId: string;
+  fileName: string;
+  content: string;
+  updatedAt?: string;
+}
