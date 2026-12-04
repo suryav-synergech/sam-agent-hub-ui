@@ -1,16 +1,30 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TitleBar } from '../../layout/title-bar/title-bar';
+import { Program } from '../../core/models/program.model';
+import { ProgramService } from '../../core/services/program.service';
 import { SubmissionDetail, SubmissionItem, SubmissionService } from '../../core/services/submission.service';
 
 type Scalar = 'string' | 'number' | 'boolean' | 'null';
 interface Field { label: string; value: string; type: Scalar; }
-interface ObjNode { label: string; fields: Field[]; children: ObjNode[]; }
 
 @Component({
   selector: 'app-submissions',
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DatePipe, RouterLink, TitleBar],
   template: `
+    <app-title-bar />
+    <div class="page">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/submission">Agent Hub</a></li>
+        <li><a routerLink="/submission">Submission</a></li>
+        <li aria-current="page">{{ program()?.name ?? 'Program' }}</li>
+      </ol>
+    </nav>
+    <h2 class="page-title">{{ program()?.name ?? 'Program' }}</h2>
+
     <div class="layout">
       <aside class="side" aria-label="Submissions">
         <div class="side-head">
@@ -57,7 +71,18 @@ interface ObjNode { label: string; fields: Field[]; children: ObjNode[]; }
           @if (!d.valid) { <div class="notice error">This file is not valid JSON; showing raw text.</div> }
           @if (view() === 'formatted' && d.valid) {
             <div class="panel doc">
-              <ng-container *ngTemplateOutlet="obj; context: { $implicit: tree() }" />
+              @for (f of rows(); track $index) {
+                <div class="kv">
+                  <span class="k">{{ f.label }}</span>
+                  @if (f.type === 'null') {
+                    <span class="v null">&mdash;</span>
+                  } @else if (f.type === 'boolean') {
+                    <span class="v" [class.yes]="f.value === 'true'" [class.no]="f.value !== 'true'">{{ f.value === 'true' ? 'Yes' : 'No' }}</span>
+                  } @else {
+                    <span class="v" [class.number]="f.type === 'number'">{{ f.value }}</span>
+                  }
+                </div>
+              }
             </div>
           } @else {
             <pre class="raw panel" tabindex="0">{{ pretty() }}</pre>
@@ -65,31 +90,18 @@ interface ObjNode { label: string; fields: Field[]; children: ObjNode[]; }
         }
       </section>
     </div>
+    </div>
 
-    <ng-template #obj let-o>
-      @for (f of o.fields; track $index) {
-        <div class="kv">
-          <span class="k">{{ f.label }}</span>
-          @if (f.type === 'null') {
-            <span class="v null">&mdash;</span>
-          } @else if (f.type === 'boolean') {
-            <span class="v" [class.yes]="f.value === 'true'" [class.no]="f.value !== 'true'">{{ f.value === 'true' ? 'Yes' : 'No' }}</span>
-          } @else {
-            <span class="v" [class.number]="f.type === 'number'">{{ f.value }}</span>
-          }
-        </div>
-      }
-      @for (c of o.children; track $index) {
-        <div class="group">
-          <div class="group-title">{{ c.label }}</div>
-          <div class="group-body">
-            <ng-container *ngTemplateOutlet="obj; context: { $implicit: c }" />
-          </div>
-        </div>
-      }
-    </ng-template>
   `,
   styles: `
+    .page { max-width: 96rem; margin: 0 auto; padding: 1.5rem; }
+    .crumbs { margin-bottom: var(--space-2); font-size: .9rem; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+    .crumbs li + li::before { content: '/'; margin-right: .25rem; color: var(--color-muted); }
+    .crumbs a { text-decoration: none; }
+    .crumbs a:hover { text-decoration: underline; }
+    .crumbs li[aria-current] { color: var(--color-muted); }
+    .page-title { margin: 0 0 var(--space-4); font-size: 1.5rem; color: var(--color-primary-dark); }
     .layout { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: var(--space-4); align-items: start; }
     .side { position: sticky; top: 1rem; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
             background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px;
@@ -119,16 +131,18 @@ interface ObjNode { label: string; fields: Field[]; children: ObjNode[]; }
     .v.number { font-variant-numeric: tabular-nums; }
     .v.null { color: var(--color-muted); font-weight: 400; }
     .v.yes { color: #1f6b2a; } .v.no { color: #8a1f1f; }
-    .group { margin-top: var(--space-3); }
-    .group-title { padding: .35rem .6rem; font-weight: 700; color: var(--color-primary-dark); background: var(--color-primary-soft);
-                   border-left: 4px solid var(--color-accent); border-radius: 4px; }
-    .group-body { margin-left: var(--space-3); padding-left: var(--space-2); border-left: 1px solid var(--color-border); }
     .raw { margin: 0; padding: var(--space-4); overflow: auto; font: .9rem/1.55 ui-monospace, 'Cascadia Code', Consolas, monospace; white-space: pre-wrap; }
     @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { position: static; max-height: 20rem; } }
   `,
 })
 export class Submissions {
+  /** Program id from the route (:id), bound by withComponentInputBinding. */
+  readonly id = input.required<string>();
+
   private readonly api = inject(SubmissionService);
+  private readonly programs = inject(ProgramService);
+
+  protected readonly program = signal<Program | null>(null);
 
   protected readonly items = signal<SubmissionItem[]>([]);
   protected readonly loading = signal(true);
@@ -149,12 +163,19 @@ export class Submissions {
     const d = this.detail();
     return !d ? '' : d.valid ? JSON.stringify(d.content, null, 2) : String(d.content);
   });
-  protected readonly tree = computed<ObjNode>(() => {
+  /** Every leaf value as one flat key/value row; nested keys are joined with a separator. */
+  protected readonly rows = computed<Field[]>(() => {
     const d = this.detail();
-    return d?.valid ? toObj('', d.content) : { label: '', fields: [], children: [] };
+    return d?.valid ? flatten(d.content, [], []) : [];
   });
 
-  constructor() { this.load(); }
+  constructor() {
+    this.load();
+    // Program name for the breadcrumb and heading; the page still works if this fails.
+    effect(() => {
+      this.programs.get(this.id()).subscribe({ next: (p) => this.program.set(p), error: () => this.program.set(null) });
+    });
+  }
 
   protected load(): void {
     this.loading.set(true);
@@ -208,12 +229,16 @@ function scalar(label: string, v: unknown): Field {
   return { label, value: type === 'null' ? '' : String(v), type };
 }
 
-function toObj(label: string, v: unknown): ObjNode {
-  const node: ObjNode = { label, fields: [], children: [] };
-  if (!isObj(v)) { node.fields.push(scalar('Value', v)); return node; }
-  for (const [k, x] of Object.entries(v)) {
-    if (isScalar(x)) node.fields.push(scalar(Array.isArray(v) ? `Item ${Number(k) + 1}` : prettyKey(k), x));
-    else node.children.push(toObj(Array.isArray(v) ? `Item ${Number(k) + 1}` : prettyKey(k), x));
+function flatten(v: unknown, path: string[], out: Field[]): Field[] {
+  if (isScalar(v)) {
+    out.push(scalar(path.join(' › ') || 'Value', v));
+  } else if (Object.keys(v as object).length === 0) {
+    out.push(scalar(path.join(' › '), null));
+  } else {
+    const isArr = Array.isArray(v);
+    for (const [k, x] of Object.entries(v as object)) {
+      flatten(x, [...path, isArr ? `Item ${Number(k) + 1}` : prettyKey(k)], out);
+    }
   }
-  return node;
+  return out;
 }

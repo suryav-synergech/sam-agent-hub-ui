@@ -13,11 +13,17 @@ export const routes: Routes = [
         loadComponent: () => import('./features/skills/skills').then((m) => m.Skills),
       },
       {
-        path: 'agents',
-        title: 'Agents - Agent Hub',
-        loadComponent: () => import('./features/submissions/submissions').then((m) => m.Submissions),
+        path: 'submission',
+        title: 'Submission - Agent Hub',
+        loadComponent: () => import('./features/submissions/submission-programs').then((m) => m.SubmissionPrograms),
       },
     ],
+  },
+  // A program's submissions open as their own page, outside the home layout.
+  {
+    path: 'submission/:id',
+    title: 'Program submissions - Agent Hub',
+    loadComponent: () => import('./features/submissions/submissions').then((m) => m.Submissions),
   },
   // Program details open as their own page, outside the home layout.
   { path: 'skills/:id', pathMatch: 'full', redirectTo: 'skills/:id/match' },
