@@ -12,8 +12,8 @@ import { Component, input } from '@angular/core';
     </header>
   `,
   styles: `
-    .ph { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-    h1 { margin: 0; font-size: 1.5rem; }
+    .ph { display: flex; justify-content: space-between; align-items: center; margin: .5rem 0 1.75rem; gap: 1rem; }
+    h1 { margin: 0; font-size: 1.75rem; font-weight: 750; letter-spacing: -.025em; color: var(--color-primary-dark); }
     p { margin: .25rem 0 0; color: var(--color-muted); }
   `,
 })

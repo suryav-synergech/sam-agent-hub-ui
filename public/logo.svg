@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Agent Hub">
+  <rect width="48" height="48" rx="12" fill="#2b211c"/>
+  <g stroke="#d97757" stroke-width="2.4" stroke-linecap="round">
+    <path d="M24 24 24 10.5M24 24 12.3 30.8M24 24 35.7 30.8"/>
+  </g>
+  <circle cx="24" cy="10.5" r="3.6" fill="#f6ebe4"/>
+  <circle cx="12.3" cy="30.8" r="3.6" fill="#f6ebe4"/>
+  <circle cx="35.7" cy="30.8" r="3.6" fill="#f6ebe4"/>
+  <circle cx="24" cy="24" r="6.4" fill="#d97757"/>
+  <circle cx="24" cy="24" r="2.2" fill="#2b211c"/>
+</svg>
