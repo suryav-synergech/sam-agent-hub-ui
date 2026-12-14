@@ -10,8 +10,16 @@ import { ThemeService } from '../../core/services/theme.service';
     <div class="bar">
       <div class="inner">
         <a class="brand" routerLink="/" aria-label="Agent Hub home">
-          <span class="agent">Agent</span>
-          <span class="hub">Hub</span>
+          <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+            <rect class="tile" width="48" height="48" rx="12" />
+            <path class="spokes" d="M24 24 24 10.5M24 24 12.3 30.8M24 24 35.7 30.8" />
+            <circle class="node n1" cx="24" cy="10.5" r="3.6" />
+            <circle class="node n2" cx="12.3" cy="30.8" r="3.6" />
+            <circle class="node n3" cx="35.7" cy="30.8" r="3.6" />
+            <circle class="core" cx="24" cy="24" r="6.4" />
+            <circle class="eye" cx="24" cy="24" r="2.2" />
+          </svg>
+          <span class="word"><span class="agent">Agent</span><span class="hub">Hub</span></span>
         </a>
         <button class="mode" type="button" (click)="theme.toggle()" [attr.aria-pressed]="theme.theme() === 'dark'"
                 [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
@@ -32,26 +40,34 @@ import { ThemeService } from '../../core/services/theme.service';
     </div>
   `,
   styles: `
-    .bar { background: var(--color-banner); border-bottom: 4px solid var(--color-accent); }
-    .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 96rem; margin: 0 auto; padding: .9rem 1.5rem; }
-    .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-size: 2rem; font-weight: 800;
-             letter-spacing: -.02em; line-height: 1.1; }
-    .agent { color: var(--color-banner-text); }
-    .hub { position: relative; overflow: hidden; padding: .05em .45em .1em; border-radius: .3em;
-           background: var(--color-accent); color: var(--color-on-accent); animation: glow 3.5s ease-in-out infinite; }
-    .hub::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .55) 50%, transparent 65%);
-                  transform: translateX(-120%); animation: shine 3.5s ease-in-out infinite; }
+    .bar { background: var(--color-banner); border-bottom: 1px solid rgb(255 255 255 / .08); }
+    .inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 96rem; margin: 0 auto; padding: .75rem 1.5rem; }
+    .brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; border-radius: .5rem; }
+    .mark { width: 2.5rem; height: 2.5rem; flex: none; overflow: visible; }
+    .tile { fill: #3a2c25; stroke: rgb(255 255 255 / .12); stroke-width: 1; }
+    .spokes { fill: none; stroke: var(--color-accent); stroke-width: 2.4; stroke-linecap: round;
+              stroke-dasharray: 14; stroke-dashoffset: 14; animation: draw .7s var(--ease-out) .15s forwards; }
+    .node { fill: #f6ebe4; transform-box: fill-box; transform-origin: center; transform: scale(0); animation: pop .45s var(--ease-out) forwards; }
+    .n1 { animation-delay: .5s; } .n2 { animation-delay: .6s; } .n3 { animation-delay: .7s; }
+    .core { fill: var(--color-accent); transition: transform .3s var(--ease-out); transform-box: fill-box; transform-origin: center; }
+    .eye { fill: #2b211c; }
+    .brand:hover .core { transform: scale(1.12); }
+    .word { font-size: 1.45rem; font-weight: 750; letter-spacing: -.025em; line-height: 1; color: var(--color-banner-text); }
+    .hub { color: var(--color-accent); margin-left: .22em; }
     .brand:focus-visible, .mode:focus-visible { outline-color: var(--color-accent); }
 
     .mode { display: inline-flex; align-items: center; gap: .45rem; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
-            padding: .45rem .8rem; border-radius: 999px; color: var(--color-banner-text);
-            background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .25); transition: background-color .15s ease; }
-    .mode:hover { background: rgb(255 255 255 / .18); }
+            padding: .45rem .85rem; border-radius: 999px; color: var(--color-banner-text);
+            background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .2);
+            transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out); }
+    .mode:hover { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .35); }
     .mode svg { width: 1.1rem; height: 1.1rem; }
 
-    @keyframes shine { 55%, 100% { transform: translateX(120%); } }
-    @keyframes glow { 50% { box-shadow: 0 0 18px 2px rgb(217 119 87 / .5); } }
-    @media (max-width: 520px) { .brand { font-size: 1.6rem; } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes pop { to { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) {
+      .spokes { stroke-dashoffset: 0; } .node { transform: scale(1); }
+    }
   `,
 })
 export class TitleBar {

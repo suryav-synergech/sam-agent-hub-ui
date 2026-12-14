@@ -35,15 +35,16 @@ import { PageHeader } from '../../shared/components/page-header/page-header';
     </section>
   `,
   styles: `
-    .folders { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); }
-    .folder { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); text-decoration: none;
+    .folders { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+    .folder { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-4) var(--space-5); text-decoration: none;
               color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border);
-              border-top: 4px solid var(--color-primary); border-radius: var(--radius);
-              transition: border-color 0.15s ease, background-color 0.15s ease; }
-    .folder:hover { background: var(--color-primary-soft); border-color: var(--color-primary); }
-    .count { font-size: 1.75rem; font-weight: 700; color: var(--color-primary-dark); }
-    h2 { margin: 0; padding: 0.9rem 1.1rem; font-size: 1.05rem; color: var(--color-primary-dark); background: var(--color-primary-soft); }
-    .row { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: var(--space-3); padding: 0.7rem 1.1rem; border-bottom: 1px solid var(--color-border); }
+              border-radius: var(--radius);
+              transition: border-color .2s var(--ease-out), background-color .2s var(--ease-out), transform .2s var(--ease-out); }
+    .folder:hover { background: var(--color-primary-soft); border-color: var(--color-primary); transform: translateY(-2px); }
+    .count { font-size: 2.25rem; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; color: var(--color-primary); }
+    .folder strong { font-size: 1rem; margin-top: var(--space-2); }
+    h2 { margin: 0; padding: 0.9rem 1.1rem; font-size: 1.05rem; color: var(--color-primary-dark); background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+    .row { display: grid; grid-template-columns: 1.5fr 1.5fr 1fr; gap: var(--space-3); padding: 0.75rem 1.1rem; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--color-border); }
     .row:last-child { border-bottom: 0; }
     .empty { margin: 0; }
     @media (max-width: 640px) { .row { grid-template-columns: 1fr; gap: 0; } }
